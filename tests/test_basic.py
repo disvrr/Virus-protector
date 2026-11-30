@@ -1,4 +1,4 @@
-"""Tests for the core modules. Run with: python -m unittest discover -s tests -v"""
+'Tests for the core modules. Run with: python -m unittest discover -s tests -v'
 import sys
 import tempfile
 import unittest

@@ -1,4 +1,3 @@
-"""signature analysis"""
 import hashlib
 import json
 import os
@@ -29,9 +28,31 @@ def file_hash(path, algo: str = "sha256") -> str:
             h.update(chunk)
     return h.hexdigest()
 
+def find_pattern(path, pattern: bytes, chunk_size: int = 65536) -> bool:
+    if not pattern:
+        return False
+
+    overlap_size = len(pattern) - 1
+    tail = b""
+
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(chunk_size)
+
+            if not chunk:
+                break
+
+            data = tail + chunk
+
+            if pattern in data:
+                return True
+
+            tail = data[-overlap_size:] if overlap_size else b""
+
+    return False
 
 def load_signatures(db_path=SIGNATURES_FILE) -> dict:
-    """Database: {"hashes": {sha256: name}, "patterns": [(name, bytes)]}."""
+    'Database: {"hashes": {sha256: name}, "patterns": [(name, bytes)]}.'
     with open(db_path, encoding="utf-8") as f:
         data = json.load(f)
     hashes = {h.lower(): name for h, name in data.get("hashes", {}).items()}
@@ -40,7 +61,7 @@ def load_signatures(db_path=SIGNATURES_FILE) -> dict:
 
 
 def add_signature(file_path, name: str, db_path=SIGNATURES_FILE) -> str:
-    """Add a file hash to the signature database."""
+    'Add a file hash to the signature database.'
     digest = file_hash(file_path)
     with open(db_path, encoding="utf-8") as f:
         data = json.load(f)
@@ -52,11 +73,22 @@ def add_signature(file_path, name: str, db_path=SIGNATURES_FILE) -> str:
 
 
 def iter_files(root, exclude=None) -> Iterator[Path]:
-    """Iterate over files in a directory (or yield a single file). The quarantine is skipped."""
+    'Iterate over files in a directory (or yield a single file). The quarantine is skipped.'
     root = Path(root)
     if exclude is None:
         exclude = [quarantine.QUARANTINE_DIR]
     excluded = {Path(e).resolve() for e in exclude}
+    try:
+        resolved_root = root.resolve()
+
+        if any(
+            resolved_root == excluded_path
+            or excluded_path in resolved_root.parents
+            for excluded_path in excluded
+        ):
+            return
+    except OSError:
+        return
     if root.is_file():
         yield root
         return
@@ -69,7 +101,7 @@ def iter_files(root, exclude=None) -> Iterator[Path]:
 
 
 def scan_file(path, db: dict) -> Optional[Detection]:
-    """Return a Detection if the file matches the database; otherwise, return None."""
+    'Return a Detection if the file matches the database; otherwise, return None.'
     path = Path(path)
     try:
         digest = file_hash(path)
@@ -77,17 +109,16 @@ def scan_file(path, db: dict) -> Optional[Detection]:
         if name:
             return Detection(path, f"Hash match: {name}", digest)
         with open(path, "rb") as f:
-            head = f.read(MAX_CONTENT_SCAN)
-        for pname, pattern in db["patterns"]:
-            if pattern in head:
-                return Detection(path, f"Signature found: {pname}", digest)
+            for pname, pattern in db["patterns"]:
+                if find_pattern(path, pattern):
+                    return Detection(path, f"Signature found: {pname}", digest)
     except OSError as e:
         log.warning("Could not read %s: %s", path, e)
     return None
 
 
 def scan_path(root, db: dict, stats: Optional[Dict[str, int]] = None) -> Iterator[Detection]:
-    """Scan a directory; count scanned files in stats["files"]."""
+    'Scan a directory; count scanned files in stats["files"].'
     for p in iter_files(root):
         if stats is not None:
             stats["files"] = stats.get("files", 0) + 1

@@ -64,13 +64,13 @@ def cmd_check(args) -> int:
 
 
 def cmd_watch(args) -> int:
-    integrity.watch(args.path, args.baseline)
+    integrity.stare(args.path, args.baseline)
     return 0
 
 
 def cmd_procs(args) -> int:
-    if args.watch:
-        process_monitor.monitor_processes(duration=args.watch)
+    if args.stare:
+        process_monitor.monitor_processes(duration=args.stare)
         return 0
     findings = process_monitor.scan_processes()
     for f in findings:
@@ -122,7 +122,7 @@ def cmd_gui(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="antivirus", description="Educational antivirus toolkit")
+    parser = argparse.ArgumentParser(prog="antivirus", description="Antivirus toolkit")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     def add(name, func, help_text, path=False, quar=False, baseline=False):
@@ -142,9 +142,9 @@ def build_parser() -> argparse.ArgumentParser:
     add("full", cmd_full, "signature and heuristic scan", path=True, quar=True)
     add("baseline", cmd_baseline, "create an integrity baseline", path=True, baseline=True)
     add("check", cmd_check, "check integrity against the baseline", path=True, baseline=True)
-    add("watch", cmd_watch, "monitor a directory in real time", path=True, baseline=True)
+    add("stare", cmd_watch, "monitor a directory in real time", path=True, baseline=True)
     pr = add("procs", cmd_procs, "scan processes")
-    pr.add_argument("--watch", type=float, metavar="SECONDS", help="monitor new processes for N seconds")
+    pr.add_argument("--stare", type=float, metavar="SECONDS", help="monitor new processes for N seconds")
     add("autorun", cmd_autorun, "scan startup entries (Windows)")
     add("qlist", cmd_qlist, "list quarantined files")
     q = add("qrestore", cmd_qrestore, "restore a quarantined file")

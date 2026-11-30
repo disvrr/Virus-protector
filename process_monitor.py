@@ -52,7 +52,7 @@ def _require_psutil() -> None:
 
 
 def check_process(name: Optional[str], exe: Optional[str]) -> List[str]:
-    """Return reasons why a process looks suspicious."""
+    'Return reasons why a process looks suspicious.'
     reasons: List[str] = []
     if not exe:
         return reasons
@@ -66,7 +66,7 @@ def check_process(name: Optional[str], exe: Optional[str]) -> List[str]:
 
 
 def scan_processes() -> List[Finding]:
-    """Scan all running processes once."""
+    'Scan all running processes once.'
     _require_psutil()
     findings = []
     for proc in psutil.process_iter(["pid", "name", "exe"]):
@@ -78,7 +78,7 @@ def scan_processes() -> List[Finding]:
 
 def monitor_processes(interval: float = 2.0, duration: Optional[float] = None,
                       callback: Optional[Callable[[Finding], None]] = None) -> None:
-    """Monitor for new processes. Stops with Ctrl+C or after duration expires."""
+    'Monitor for new processes. Stops with Ctrl+C or after duration expires.'
     _require_psutil()
     seen = {p.pid for p in psutil.process_iter()}
     started = time.time()
@@ -113,7 +113,7 @@ def _check_command(command: str) -> str:
 
 
 def scan_autorun() -> List[AutorunEntry]:
-    """Check the registry Run/RunOnce keys and the Startup folder."""
+    'Check the registry Run/RunOnce keys and the Startup folder.'
     if os.name != "nt":
         log.warning("Startup scanning is available only on Windows")
         return []

@@ -43,7 +43,7 @@ class HeuristicResult:
             return "likely malicious"
         if self.score >= 30:
             return "suspicious"
-        return "clean"
+        return "no suspicious indicators detected"
 
     def add(self, points: int, why: str) -> None:
         self.score += points
@@ -51,7 +51,7 @@ class HeuristicResult:
 
 
 def shannon_entropy(data: bytes) -> float:
-    """Calculate Shannon entropy in bits per byte (0..8)."""
+    'Calculate Shannon entropy in bits per byte (0..8).'
     if not data:
         return 0.0
     n = len(data)
@@ -121,9 +121,13 @@ def analyze_file(path) -> HeuristicResult:
     low = sample.lower()
     strings_points = 0
     for pattern, points, why in SUSPICIOUS_STRINGS:
-        if pattern in low and strings_points < STRINGS_CAP:
-            strings_points += points
-            res.add(points, why)
+        if pattern in low:
+            remaining = STRINGS_CAP - strings_points
+            if remaining <= 0:
+                break
+            added_points = min(points, remaining)
+            strings_points += added_points
+            res.add(added_points, why)
 
     # 7. Hidden executable file
     if ext in EXEC_EXT and _is_hidden(path):
@@ -133,7 +137,7 @@ def analyze_file(path) -> HeuristicResult:
 
 
 def analyze_path(root, min_score: int = 30) -> Iterator[HeuristicResult]:
-    """Yield results only for files with a score at or above min_score."""
+    'Yield results only for files with a score at or above min_score.'
     for p in iter_files(root):
         res = analyze_file(p)
         if res.score >= min_score:

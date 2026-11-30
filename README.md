@@ -127,7 +127,7 @@ py .\main.py check "C:\path\to\directory" -b "C:\path\to\baseline.json"
 Monitor a directory for changes relative to an existing baseline:
 
 ```powershell
-py .\main.py watch "C:\path\to\directory"
+py .\main.py stare "C:\path\to\directory"
 ```
 
 Press `Ctrl+C` to stop monitoring. The optional `watchdog` package is required.
@@ -138,11 +138,11 @@ These commands are intended for Windows. Process inspection requires `psutil`.
 
 ```powershell
 py .\main.py procs
-py .\main.py procs --watch 60
+py .\main.py procs --stare 60
 py .\main.py autorun
 ```
 
-The `--watch` value is the number of seconds to monitor for newly started
+The `--stare` value is the number of seconds to monitor for newly started
 processes.
 
 ### Launch the GUI

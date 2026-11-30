@@ -31,7 +31,7 @@ def _save_index(index: Dict[str, dict]) -> None:
 
 
 def _xor_copy(src: Path, dst: Path) -> None:
-    """XOR is symmetric: the same function both encodes and decodes."""
+    'XOR is symmetric: the same function both encodes and decodes.'
     with open(src, "rb") as fin, open(dst, "wb") as fout:
         while True:
             chunk = fin.read(_CHUNK)
@@ -41,7 +41,7 @@ def _xor_copy(src: Path, dst: Path) -> None:
 
 
 def quarantine_file(path, reason: str = "", sha256: str = "") -> str:
-    """Move a file to quarantine and return its entry ID."""
+    'Move a file to quarantine and return its entry ID.'
     src = Path(path).resolve()
     index = _load_index()
     qid = uuid.uuid4().hex[:12]
@@ -68,7 +68,7 @@ def list_items() -> Dict[str, dict]:
 
 
 def restore(qid: str, dest: Optional[str] = None) -> Path:
-    """Restore a file. If the destination exists, append the .restored suffix."""
+    'Restore a file. If the destination exists, append the .restored suffix.'
     index = _load_index()
     if qid not in index:
         raise KeyError(f"No quarantine entry: {qid}")
@@ -87,7 +87,7 @@ def restore(qid: str, dest: Optional[str] = None) -> Path:
 
 
 def delete(qid: str) -> None:
-    """Permanently delete a file from quarantine."""
+    'Permanently delete a file from quarantine.'
     index = _load_index()
     if qid not in index:
         raise KeyError(f"No quarantine entry: {qid}")

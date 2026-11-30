@@ -5,6 +5,7 @@ from pathlib import Path
 from logger import get_logger
 from scanner import file_hash, iter_files
 
+
 log = get_logger()
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "baseline.json"
@@ -26,7 +27,7 @@ def _snapshot(root) -> dict:
 
 
 def build_baseline(root, baseline_file=DEFAULT_BASELINE) -> int:
-    """Create a baseline and return the number of files."""
+    'Create a baseline and return the number of files.'
     files = _snapshot(root)
     data = {
         "root": str(Path(root).resolve()),
@@ -39,7 +40,7 @@ def build_baseline(root, baseline_file=DEFAULT_BASELINE) -> int:
 
 
 def check_baseline(root, baseline_file=DEFAULT_BASELINE) -> dict:
-    """Compare the current state with the baseline."""
+    'Compare the current state with the baseline.'
     saved = json.loads(Path(baseline_file).read_text(encoding="utf-8"))["files"]
     current = _snapshot(root)
     modified = sorted(k for k in saved if k in current and saved[k]["sha256"] != current[k]["sha256"])
@@ -54,8 +55,8 @@ def check_baseline(root, baseline_file=DEFAULT_BASELINE) -> dict:
     return {"modified": modified, "deleted": deleted, "new": new}
 
 
-def watch(root, baseline_file=DEFAULT_BASELINE) -> None:
-    """Monitor in real time (requires the watchdog package). Stop with Ctrl+C."""
+def stare(root, baseline_file=DEFAULT_BASELINE) -> None:
+    'Monitor in real time. Stop with Ctrl+C.'
     try:
         from watchdog.events import FileSystemEventHandler
         from watchdog.observers import Observer
