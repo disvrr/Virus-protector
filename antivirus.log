@@ -36,3 +36,11 @@
 2026-11-30 20:46:21 [INFO] Quarantined: D:\Diana\IT\courses\fullStuck_Udemy\293-keeper-app-part-1-challenge-start\293-keeper-app-part-1-challenge\node_modules\@rollup\rollup-win32-x64-msvc\rollup.win32-x64-msvc.node -> 6679ef576fe1.quar (Heuristic: suspicious (40): +40: executable file (MZ header) with extension .node)
 2026-11-30 20:46:42 [INFO] Restored from quarantine: D:\Diana\IT\courses\fullStuck_Udemy\293-keeper-app-part-1-challenge-start\293-keeper-app-part-1-challenge\node_modules\@rollup\rollup-win32-x64-gnu\rollup.win32-x64-gnu.node
 2026-11-30 20:46:44 [INFO] Restored from quarantine: D:\Diana\IT\courses\fullStuck_Udemy\293-keeper-app-part-1-challenge-start\293-keeper-app-part-1-challenge\node_modules\@rollup\rollup-win32-x64-msvc\rollup.win32-x64-msvc.node
+2026-12-01 11:42:00 [INFO] Combined scan finished: 2310 files, 2 detections, stopped=True
+2026-12-01 11:42:13 [INFO] Quarantined: D:\Diana\IT\courses\fullStuck_Udemy\293-keeper-app-part-1-challenge-start\293-keeper-app-part-1-challenge\node_modules\@rollup\rollup-win32-x64-gnu\rollup.win32-x64-gnu.node -> 3b44aa11ca56.quar (Heuristics: suspicious (40): +40: executable file (MZ header) with extension .node)
+2026-12-01 11:44:12 [INFO] Combined scan finished: 754 files, 0 detections, stopped=True
+2026-12-01 11:45:23 [INFO] Combined scan finished: 1397 files, 1 detections, stopped=True
+2026-12-01 11:52:00 [INFO] Combined scan finished: 903 files, 0 detections, stopped=True
+2026-12-01 12:00:27 [INFO] Combined scan finished: 546 files, 0 detections, stopped=True
+2026-12-01 12:00:31 [INFO] Combined scan finished: 1282 files, 1 detections, stopped=True
+2026-12-01 12:00:38 [INFO] Restored from quarantine: D:\Diana\IT\courses\fullStuck_Udemy\293-keeper-app-part-1-challenge-start\293-keeper-app-part-1-challenge\node_modules\@rollup\rollup-win32-x64-gnu\rollup.win32-x64-gnu.node

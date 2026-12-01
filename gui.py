@@ -3,7 +3,6 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-import heuristics
 import quarantine
 import scanner
 
@@ -36,7 +35,7 @@ class App:
             root, columns=cols, show="headings", selectmode="extended"
         )
         for col, title, width in zip(
-            cols, ("File", "Method", "Details"), (350, 90, 440)
+            cols, ("File", "Method", "Details"), (370, 170, 420)
         ):
             self.tree.heading(col, text=title)
             self.tree.column(col, width=width)
@@ -85,42 +84,30 @@ class App:
             self.status.set("Stopping scan...")
 
     def worker(self, path, stop_event):
-        n = 0
-
         try:
-            db = scanner.load_signatures()
-
-            for p in scanner.iter_files(path):
-                if stop_event.is_set():
-                    break
-
-                n += 1
-
-                det = scanner.scan_file(p, db)
-                if det:
-                    self.q.put(("hit", str(p), "Signature", det.reason))
-                else:
-                    res = heuristics.analyze_file(p)
-
-                    if res.score >= 30:
-                        self.q.put(
-                            (
-                                "hit",
-                                str(p),
-                                "Heuristic",
-                                f"{res.verdict} ({res.score}): "
-                                + "; ".join(res.reasons),
-                            )
-                        )
-
-                if n == 1 or n % 10 == 0:
-                    self.q.put(("progress", n))
-
-            if stop_event.is_set():
-                self.q.put(("stopped", n))
-            else:
-                self.q.put(("done", n))
-
+            summary = scanner.scan_folder(
+                path,
+                stop_event=stop_event,
+                progress_callback=lambda count: self.q.put(("progress", count)),
+                finding_callback=lambda finding: self.q.put(
+                    (
+                        "hit",
+                        finding.path,
+                        ", ".join(finding.methods),
+                        "; ".join(finding.details),
+                    )
+                ),
+            )
+            self.q.put(
+                (
+                    "finished",
+                    summary.files_scanned,
+                    len(summary.detections),
+                    summary.baseline_created,
+                    summary.stopped,
+                    summary.warnings,
+                )
+            )
         except Exception as e:
             self.q.put(("error", str(e)))
 
@@ -143,31 +130,40 @@ class App:
                     self._add_detection(*data)
                 elif kind == "progress":
                     self.status.set(f"Files scanned: {data[0]}")
-                elif kind == "done":
-                    detections = len(self.tree.get_children())
 
-                    self.status.set(
-                        f"Done. Files scanned: {data[0]}, " f"detections: {detections}"
-                    )
+                elif kind == "finished":
+                    files_scanned = data[0]
+                    detections = data[1]
+                    baseline_created = data[2]
+                    stopped = data[3]
+                    warnings = data[4]
+
+                    if stopped:
+                        self.status.set(
+                            f"Stopped. Files scanned: {files_scanned}, "
+                            f"detections: {detections}"
+                        )
+                        messagebox.showinfo(
+                            "Virus Protector",
+                            f"Stopped. Files scanned: {files_scanned}, "
+                            f"detections: {detections}",
+                        )
+                    else:
+                        self.status.set(
+                            f"Done. Files scanned: {files_scanned}, "
+                            f"detections: {detections}"
+                        )
 
                     self.scan_btn.config(state="normal")
                     self.stop_btn.config(state="disabled")
                     self.scan_thread = None
-                elif kind == "stopped":
-                    detections = len(self.tree.get_children())
 
-                    self.status.set(
-                        f"Stopped. Files scanned: {data[0]}, "
-                        f"detections: {detections}"
-                    )
-
-                    self.scan_btn.config(state="normal")
-                    self.stop_btn.config(state="disabled")
-                    self.scan_thread = None
                 elif kind == "error":
                     self.status.set("Scan failed")
                     self.scan_btn.config(state="normal")
+                    self.stop_btn.config(state="disabled")
                     self.scan_thread = None
+
                     messagebox.showerror("Scan error", data[0])
 
         except queue.Empty:
@@ -176,14 +172,21 @@ class App:
         self.root.after(100, self.poll)
 
     def isolate(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showinfo("Quarantine", "Select one or more detections first.")
+            return
         for item in self.tree.selection():
             path, method, details = self.tree.item(item, "values")
-            digest = scanner.file_hash(path)
             try:
+                digest = scanner.file_hash(path)
                 quarantine.quarantine_file(path, f"{method}: {details}", digest)
                 self.tree.delete(item)
             except OSError as e:
                 messagebox.showerror("Error", f"{path}\n{e}")
+        self.status.set(
+            f"Quarantine updated. Remaining findings: {len(self.tree.get_children())}"
+        )
 
     def show_quarantine(self):
         win = tk.Toplevel(self.root)
@@ -191,16 +194,25 @@ class App:
         win.geometry("700x300")
 
         tree = ttk.Treeview(win, columns=("id", "path", "reason"), show="headings")
-        for col, title in zip(
-            ("id", "path", "reason"), ("ID", "Original path", "Reason")
+        for col, title, width in zip(
+            ("id", "path", "reason"), ("ID", "Original path", "Reason"), (110, 330, 300)
         ):
             tree.heading(col, text=title)
+            tree.column(col, width=width)
         tree.pack(fill="both", expand=True, padx=8, pady=8)
 
         def refresh():
             tree.delete(*tree.get_children())
-            for qid, e in quarantine.list_items().items():
-                tree.insert("", "end", values=(qid, e["original_path"], e["reason"]))
+            for qid, entry in quarantine.list_items().items():
+                tree.insert(
+                    "",
+                    "end",
+                    values=(
+                        qid,
+                        entry.get("original_path", ""),
+                        entry.get("reason", ""),
+                    ),
+                )
 
         def restore_selected():
             entries = quarantine.list_items()

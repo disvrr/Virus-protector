@@ -59,18 +59,20 @@ def cmd_baseline(args) -> int:
 def cmd_check(args) -> int:
     diff = integrity.check_baseline(args.path, args.baseline)
     total = sum(len(v) for v in diff.values())
-    print(f"Modified: {len(diff['modified'])}, deleted: {len(diff['deleted'])}, new: {len(diff['new'])}")
+    print(
+        f"Modified: {len(diff['modified'])}, deleted: {len(diff['deleted'])}, new: {len(diff['new'])}"
+    )
     return 1 if total else 0
 
 
 def cmd_watch(args) -> int:
-    integrity.stare(args.path, args.baseline)
+    integrity.watch(args.path, args.baseline)
     return 0
 
 
 def cmd_procs(args) -> int:
-    if args.stare:
-        process_monitor.monitor_processes(duration=args.stare)
+    if args.watch:
+        process_monitor.monitor_processes(duration=args.watch)
         return 0
     findings = process_monitor.scan_processes()
     for f in findings:
@@ -84,7 +86,10 @@ def cmd_autorun(args) -> int:
     bad = 0
     for e in entries:
         mark = "!!" if e.suspicious else "ok"
-        print(f"[{mark}] {e.location} | {e.name} | {e.command}" + (f"  <- {e.reason}" if e.reason else ""))
+        print(
+            f"[{mark}] {e.location} | {e.name} | {e.command}"
+            + (f"  <- {e.reason}" if e.reason else "")
+        )
         bad += e.suspicious
     print(f"Entries: {len(entries)}, suspicious: {bad}")
     return 1 if bad else 0
@@ -117,6 +122,7 @@ def cmd_addsig(args) -> int:
 
 def cmd_gui(args) -> int:
     import gui
+
     gui.run()
     return 0
 
@@ -130,9 +136,19 @@ def build_parser() -> argparse.ArgumentParser:
         if path:
             p.add_argument("path", help="file or directory")
         if quar:
-            p.add_argument("-q", "--quarantine", action="store_true", help="quarantine detected files")
+            p.add_argument(
+                "-q",
+                "--quarantine",
+                action="store_true",
+                help="quarantine detected files",
+            )
         if baseline:
-            p.add_argument("-b", "--baseline", default=str(integrity.DEFAULT_BASELINE), help="baseline file")
+            p.add_argument(
+                "-b",
+                "--baseline",
+                default=str(integrity.DEFAULT_BASELINE),
+                help="baseline file",
+            )
         p.set_defaults(func=func)
         return p
 
@@ -140,11 +156,30 @@ def build_parser() -> argparse.ArgumentParser:
     h = add("heur", cmd_heur, "heuristic analysis", path=True, quar=True)
     h.add_argument("--min-score", type=int, default=30, help="minimum score to report")
     add("full", cmd_full, "signature and heuristic scan", path=True, quar=True)
-    add("baseline", cmd_baseline, "create an integrity baseline", path=True, baseline=True)
-    add("check", cmd_check, "check integrity against the baseline", path=True, baseline=True)
-    add("stare", cmd_watch, "monitor a directory in real time", path=True, baseline=True)
+    add(
+        "baseline",
+        cmd_baseline,
+        "create an integrity baseline",
+        path=True,
+        baseline=True,
+    )
+    add(
+        "check",
+        cmd_check,
+        "check integrity against the baseline",
+        path=True,
+        baseline=True,
+    )
+    add(
+        "watch", cmd_watch, "monitor a directory in real time", path=True, baseline=True
+    )
     pr = add("procs", cmd_procs, "scan processes")
-    pr.add_argument("--stare", type=float, metavar="SECONDS", help="monitor new processes for N seconds")
+    pr.add_argument(
+        "--watch",
+        type=float,
+        metavar="SECONDS",
+        help="monitor new processes for N seconds",
+    )
     add("autorun", cmd_autorun, "scan startup entries (Windows)")
     add("qlist", cmd_qlist, "list quarantined files")
     q = add("qrestore", cmd_qrestore, "restore a quarantined file")
